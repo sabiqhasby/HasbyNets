@@ -1,26 +1,19 @@
 package com.hasbyte.hasbynet
 
-import android.R.attr.category
 import android.os.Bundle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
-import androidx.lifecycle.lifecycleScope
-import androidx.recyclerview.widget.LinearLayoutManager
-import coil3.load
 import com.google.android.material.tabs.TabLayoutMediator
 import com.hasbyte.hasbynet.data.adapter.ArticleAdapter
 import com.hasbyte.hasbynet.data.adapter.CategoryAdapter
 import com.hasbyte.hasbynet.data.adapter.HeroSliderAdapter
-import com.hasbyte.hasbynet.data.model.ArticleModel
 import com.hasbyte.hasbynet.data.model.ArticleViewModel
 import com.hasbyte.hasbynet.databinding.ActivityMainBinding
-import com.hasbyte.hasbynet.network.NewsApiClient
-import com.hasbyte.hasbynet.network.NewsInterface
-import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
     private val articleAdapter = ArticleAdapter(mutableListOf())
+    private lateinit var categoryAdapter: CategoryAdapter
     private val heroSliderAdapter = HeroSliderAdapter(mutableListOf())
     private val articleViewModel: ArticleViewModel by viewModels()
     private val categoryInit: String = "business"
@@ -35,13 +28,20 @@ class MainActivity : AppCompatActivity() {
         setupViewModelObserver()
 
 
-        val listCategory = listOf("Business", "Entertainment", "General", "Health", "Science", "Sports", "Technology")
+        val listCategories = listOf("Business", "Entertainment", "General", "Health", "Science", "Sports", "Technology")
         // daftarkan adapter
-        binding.rvCategories.adapter = CategoryAdapter(listCategory) { categoryClicked ->
+
+        categoryAdapter = CategoryAdapter(listCategories) { categoryClicked ->
             loadCategoryData(categoryClicked.lowercase()) //fetch article sesuai category yang di klik
+            val newPos = listCategories.indexOf(categoryClicked)
+            articleViewModel.updateSelectedPosition(newPos)
         }
+        binding.rvCategories.adapter = categoryAdapter
         binding.rvNews.adapter = articleAdapter
         binding.vpHero.adapter = heroSliderAdapter
+
+        TabLayoutMediator(binding.tlHeroIndicator, binding.vpHero) { _, _ ->
+        }.attach()
 
         loadCategoryData(
             articleViewModel.articleCategory.value ?: categoryInit
@@ -53,6 +53,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupViewModelObserver() {
+        articleViewModel.selectedPosistion.observe(this) { position ->
+            categoryAdapter.setSelectedPosition(position)
+        }
         articleViewModel.articleData.observe(this) { listArticles ->
             if (listArticles.isNullOrEmpty()) {
                 return@observe
@@ -60,26 +63,20 @@ class MainActivity : AppCompatActivity() {
             //ambil category dari VModel
             val currentCategory = articleViewModel.articleCategory.value ?: categoryInit
 
-            if (!articleViewModel.isHeroFetched && currentCategory == categoryInit) {
-                val heroArticles = listArticles.take(5)
-                heroSliderAdapter.updateData(heroArticles)
+            if (currentCategory == categoryInit) {
+                val heroData = listArticles.take(5)
 
-                TabLayoutMediator(binding.tlHeroIndicator, binding.vpHero) { _, _ ->
-                }.attach()
+                //simpan ke VM
+                articleViewModel.heroArticles = heroData
 
-                articleViewModel.isHeroFetched = true
+                articleAdapter.updateData(listArticles.drop(5))
+                heroSliderAdapter.updateData(heroData)
 
-                val displayList = listArticles.drop(5)
-                articleAdapter.updateData(displayList)
             } else {
-                if (currentCategory == categoryInit) {
-                    //jika di rotate,
-                    articleAdapter.updateData(listArticles.drop(5))
-                    //isi lagi hero slider
-                    heroSliderAdapter.updateData(listArticles.take(5))
-                } else {
-                    //tampilkan seluruh article
-                    articleAdapter.updateData(listArticles)
+                articleAdapter.updateData(listArticles)
+
+                articleViewModel.heroArticles?.let {
+                    heroSliderAdapter.updateData(it)
                 }
             }
 

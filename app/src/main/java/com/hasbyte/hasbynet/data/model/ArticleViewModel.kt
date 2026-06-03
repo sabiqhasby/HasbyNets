@@ -3,9 +3,7 @@ package com.hasbyte.hasbynet.data.model
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
-import com.google.android.material.tabs.TabLayoutMediator
 import com.hasbyte.hasbynet.network.NewsApiClient
 import com.hasbyte.hasbynet.network.NewsInterface
 import kotlinx.coroutines.launch
@@ -17,9 +15,14 @@ class ArticleViewModel : ViewModel() {
     private val _articleCategory = MutableLiveData<String>()
     val articleCategory: LiveData<String> = _articleCategory
 
+    var heroArticles: List<ArticleModel>? = null
+
+    private val _selectedPosistion = MutableLiveData<Int>(0)
+    val selectedPosistion: LiveData<Int> = _selectedPosistion
+
     //simpan di memori
     var fetchedArticleList = mutableMapOf<String, List<ArticleModel>>()
-    var isHeroFetched = false
+//    var isHeroFetched = false
 
 
     fun fetchNews(category: String) {
@@ -47,6 +50,10 @@ class ArticleViewModel : ViewModel() {
 
         }
 
+    }
+
+    fun updateSelectedPosition(position: Int) {
+        _selectedPosistion.value = position
     }
 
 //    fun setArticleCategory(category : String) {

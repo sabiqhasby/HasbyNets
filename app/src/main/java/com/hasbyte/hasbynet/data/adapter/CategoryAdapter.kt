@@ -28,11 +28,7 @@ class CategoryAdapter(
                 if (position == RecyclerView.NO_POSITION || position == selectedPosition) {
                     return@setOnClickListener
                 }
-                val previousPosition = selectedPosition
-                selectedPosition = position
-                // Refresh
-                notifyItemChanged(previousPosition)
-                notifyItemChanged(selectedPosition)
+                setSelectedPosition(position)
 
                 onCategoryClick(category) //callback, kembalikan ke class
             }
@@ -54,5 +50,10 @@ class CategoryAdapter(
 
     override fun getItemCount() = categories.size
 
-
+    fun setSelectedPosition(position: Int) {
+        val previousPosition = selectedPosition
+        selectedPosition = position
+        notifyItemChanged(previousPosition)
+        notifyItemChanged(selectedPosition)
+    }
 }
